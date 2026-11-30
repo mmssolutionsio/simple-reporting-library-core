@@ -68,3 +68,33 @@ IDEs find its types, including `$t` in templates.
 
 Only `srl/config.scss` differs per target (`$build`, `$size-unit`); each target build rewrites
 it and restores the app values afterwards.
+
+## PDF entry and page rules
+
+`pdf/entry.ts` imports the target stylesheet and, as a string, only its compiled `@page` rules
+for `PDFPageReferenceColors` (colours of page headers, footers and running elements):
+
+```ts
+import '#srl-target-entry'
+import pdfPageRules from '#srl-target-entry?srl-page-rules'
+```
+
+The complete stylesheet stays in `pdf.css`; components, fonts and tokens are not duplicated in
+`pdf.js`. Customer builds extract the `@page` rules of `custom.css` and of every CSS file from
+the customer's `public/` folder (stylesheet load order) and prepend them to the generated
+`custom.js` (`window.__srlPDFOverlayPageRules`). Deploy the new base `pdf.js` and the rebuilt
+customer `custom.js` together.
+
+On `load`, the entry calls `PDFImageFloats` (PDF placement container, image floats, column
+reading flow via `PDFColumnReadingFlow`) before `PDFPageReferenceColors`. `PDFNotes` only starts
+when the page has notes. All helpers live in `@simple-reporting/core/pdf/`.
+
+When a customer overlay declares its own `@font-face`, the customer XBRL build leaves out the
+project text fonts from `app/assets/fonts/` (FontAwesome stays), because XBRL embeds every font
+as base64.
+
+## Editor placeholders
+
+Placeholders own their full width and vertical padding (`$placeholder-padding`, spacer `200`
+by default); `$placeholder-spacing` controls their outer margins. In the PDF build, the first
+block after a forced page or column break loses its top margin.

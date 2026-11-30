@@ -1,0 +1,43 @@
+name: Publish (GitHub Packages)
+
+# Publishes to the GitHub Packages registry of the owning organisation when a tag v<version> is
+# pushed. Runs only in the multivisio copy of this repository; mmssolutionsio publishes to npm
+# (publish.yml). The source keeps the name @simple-reporting/*; only the published name is set
+# here, projects install it as an npm alias:
+#   "@simple-reporting/core": "npm:@multivisio/srl-core@^<version>"
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  publish:
+    if: github.repository_owner == 'multivisio'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@multivisio'
+      - name: Tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "${GITHUB_REF_NAME}" = "v$(node -p 'require("./package.json").version')"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npm test
+      - name: Published name and repository link
+        run: |
+          npm pkg set name='@multivisio/srl-core' repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+          npm pkg delete publishConfig
+      - name: 'Publish (dist-tag alpha/beta/rc from the version, otherwise latest)'
+        run: |
+          VERSION=$(node -p 'require("./package.json").version')
+          TAG=$(node -p "(/-(alpha|beta|rc)/.exec('$VERSION') || [, 'latest'])[1]")
+          npm publish --tag "$TAG"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

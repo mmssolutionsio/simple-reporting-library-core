@@ -98,3 +98,17 @@ as base64.
 Placeholders own their full width and vertical padding (`$placeholder-padding`, spacer `200`
 by default); `$placeholder-spacing` controls their outer margins. In the PDF build, the first
 block after a forced page or column break loses its top margin.
+
+## Installed under another name (npm alias)
+
+Core and livingdocs may be installed as npm aliases, e.g. from a GitHub Packages registry:
+`"@simple-reporting/core": "npm:@acme/srl-core@^2.0.0-alpha.1"`. Imports, `nuxt.config.ts` and
+the `node_modules/@simple-reporting/*` folders stay the same. `srl update` asks npm for the
+published name (`npm view`, so scoped registries and tokens from `.npmrc` apply), also checks the
+dist-tag of an installed prerelease (`alpha`) and keeps the alias when it installs an update.
+
+## Releases
+
+Versions of core, livingdocs and create are kept in lockstep. A tag `v<version>` publishes:
+in mmssolutionsio to npm (`publish.yml`, secret `NPM_TOKEN`), in the multivisio copy to GitHub
+Packages as `@multivisio/srl-core` (`publish-github-packages.yml`, no secret needed).

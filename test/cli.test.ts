@@ -7,7 +7,8 @@ import { normalizeBase, parseTargets } from '../src/cli/commands/build'
 import { findDataRoot, importData } from '../src/cli/commands/data'
 import { readAlternative, writeAlternative } from '../src/cli/context'
 import { checkDataVersions } from '../src/shared/dataVersion'
-import { checkUpdates } from '../src/update/check'
+import { installSpec, srlPackages } from '../src/cli/commands/update'
+import { checkUpdates, pickLatest } from '../src/update/check'
 
 describe('parseTargets', () => {
   it('defaults to the SRL 1 target set and maps legacy names', () => {
@@ -51,6 +52,34 @@ describe('checkUpdates', () => {
 
   it('never reports downgrades', async () => {
     expect(await checkUpdates([{ name: 'c', version: '1.2.0' }], fetchLatest)).toEqual([])
+  })
+
+  it('asks the registry for the published name of an npm alias and keeps the alias on install', async () => {
+    const asked: string[] = []
+    const updates = await checkUpdates(
+      [{ name: '@simple-reporting/core', version: '2.0.0-alpha.1', source: '@acme/srl-core' }],
+      async (name) => (asked.push(name), '2.0.0-alpha.2'),
+    )
+    expect(asked).toEqual(['@acme/srl-core'])
+    expect(updates[0]).toMatchObject({ name: '@simple-reporting/core', source: '@acme/srl-core', type: 'prerelease' })
+    expect(installSpec(updates[0]!)).toBe('@simple-reporting/core@npm:@acme/srl-core@2.0.0-alpha.2')
+    expect(installSpec({ name: 'x', current: '1.0.0', latest: '1.1.0', type: 'minor' })).toBe('x@1.1.0')
+  })
+
+  it('looks at the dist-tag of the installed prerelease channel', () => {
+    const tags = { latest: '2.0.0-alpha.0', alpha: '2.0.0-alpha.3', beta: '2.0.0-beta.1' }
+    expect(pickLatest(tags, '2.0.0-alpha.1')).toBe('2.0.0-alpha.3')
+    expect(pickLatest({ latest: '1.4.0', alpha: '2.0.0-alpha.3' }, '1.3.0')).toBe('1.4.0')
+    expect(pickLatest({}, '1.0.0')).toBeUndefined()
+  })
+
+  it('reads aliased packages from node_modules', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'srl-alias-'))
+    writeFileSync(join(root, 'package.json'), '{"name":"p","version":"0.0.1"}')
+    mkdirSync(join(root, 'node_modules/@simple-reporting/core'), { recursive: true })
+    writeFileSync(join(root, 'node_modules/@simple-reporting/core/package.json'), '{"name":"@acme/srl-core","version":"2.0.0-alpha.1"}')
+    writeFileSync(join(root, 'srl.config.json'), '{"project":{"livingdocs":{"alternative":null}}}')
+    expect(await srlPackages(root)).toEqual([{ name: '@simple-reporting/core', version: '2.0.0-alpha.1', source: '@acme/srl-core' }])
   })
 })
 

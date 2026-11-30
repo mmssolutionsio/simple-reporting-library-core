@@ -1,14 +1,19 @@
 import { execFileSync } from 'node:child_process'
 import { defineCommand } from 'citty'
 import { checkUpdates, type UpdateInfo } from '../../update/check'
-import { STANDARD_LIVINGDOCS, installedVersion, logger, projectRoot, readAlternative } from '../context'
+import { STANDARD_LIVINGDOCS, installedPackage, logger, projectRoot, readAlternative } from '../context'
 
 /** SRL packages of the project that are checked for updates. */
 export async function srlPackages(root: string) {
   const names = ['@simple-reporting/core', STANDARD_LIVINGDOCS]
   const alternative = await readAlternative(root)
   if (alternative) names.push(alternative)
-  return names.map((name) => ({ name, version: installedVersion(root, name) ?? '' })).filter((p) => p.version)
+  return names.map((name) => installedPackage(root, name)).filter((p) => !!p)
+}
+
+/** npm install spec; keeps the npm alias (`name@npm:source@version`) when there is one. */
+export function installSpec(update: UpdateInfo): string {
+  return update.source ? `${update.name}@npm:${update.source}@${update.latest}` : `${update.name}@${update.latest}`
 }
 
 export function reportUpdates(updates: UpdateInfo[]) {
@@ -39,7 +44,7 @@ export default defineCommand({
     if (!updates.length) return logger.success('All SRL packages are up to date.')
     reportUpdates(updates)
     if (args.check) return
-    execFileSync('npm', ['install', ...updates.map((u) => `${u.name}@${u.latest}`)], { cwd: root, stdio: 'inherit' })
+    execFileSync('npm', ['install', ...updates.map(installSpec)], { cwd: root, stdio: 'inherit' })
     execFileSync('npx', ['nuxt', 'prepare'], { cwd: root, stdio: 'inherit' })
     logger.success('Updated. Restart the dev server.')
   },

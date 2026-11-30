@@ -38,8 +38,19 @@ export function packageDir(root: string, name: string): string | undefined {
 }
 
 export function installedVersion(root: string, name: string): string | undefined {
+  return installedPackage(root, name)?.version
+}
+
+/**
+ * Installed package under its dependency name. `source` is the published name when the project
+ * installs it as an npm alias (`"@simple-reporting/core": "npm:@acme/srl-core@^2.0.0"`).
+ */
+export function installedPackage(root: string, name: string): { name: string; version: string; source?: string } | undefined {
   const dir = packageDir(root, name)
-  return dir ? JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version : undefined
+  if (!dir) return undefined
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as { name?: string; version?: string }
+  if (!pkg.version) return undefined
+  return { name, version: pkg.version, ...(pkg.name && pkg.name !== name ? { source: pkg.name } : {}) }
 }
 
 // ---- srl.config.ts / srl.config.json: project.livingdocs.alternative ----------------------

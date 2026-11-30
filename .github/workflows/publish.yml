@@ -9,6 +9,8 @@ on:
 
 jobs:
   publish:
+    # the multivisio copy publishes to GitHub Packages instead (publish-github-packages.yml)
+    if: github.repository_owner == 'mmssolutionsio'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

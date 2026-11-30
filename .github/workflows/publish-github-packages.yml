@@ -4,7 +4,7 @@ name: Publish (GitHub Packages)
 # pushed. Runs only in the multivisio copy of this repository; mmssolutionsio publishes to npm
 # (publish.yml). The source keeps the name @simple-reporting/*; only the published name is set
 # here, projects install it as an npm alias:
-#   "@simple-reporting/core": "npm:@multivisio/srl-core@^<version>"
+#   "@simple-reporting/core": "npm:@multivisio/simple-reporting-library-core@^<version>"
 on:
   push:
     tags: ['v*']
@@ -18,8 +18,8 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           registry-url: https://npm.pkg.github.com
@@ -32,7 +32,7 @@ jobs:
       - run: npm test
       - name: Published name and repository link
         run: |
-          npm pkg set name='@multivisio/srl-core' repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
+          npm pkg set name='@multivisio/simple-reporting-library-core' repository.url="git+https://github.com/${GITHUB_REPOSITORY}.git"
           npm pkg delete publishConfig
       - name: 'Publish (dist-tag alpha/beta/rc from the version, otherwise latest)'
         run: |

@@ -111,4 +111,4 @@ dist-tag of an installed prerelease (`alpha`) and keeps the alias when it instal
 
 Versions of core, livingdocs and create are kept in lockstep. A tag `v<version>` publishes:
 in mmssolutionsio to npm (`publish.yml`, secret `NPM_TOKEN`), in the multivisio copy to GitHub
-Packages as `@multivisio/srl-core` (`publish-github-packages.yml`, no secret needed).
+Packages as `@multivisio/simple-reporting-library-core` (`publish-github-packages.yml`, no secret needed).

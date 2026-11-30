@@ -10,6 +10,13 @@ import { resolveDesignBaseUrl } from '../codegen/scssEntries'
 import type { SrlConfig } from '../config/types'
 import { buildEditorDesign } from '../livingdocs/design'
 import { validateDesign } from '../livingdocs/validator'
+import {
+  customerDeclaresFonts,
+  pdfPageRulesPlugin,
+  pdfPageRulesTransformPlugin,
+  withoutProjectTextFonts,
+  writePdfOverlayPageRules,
+} from './pdfPageRules'
 
 export type CssTarget = 'editor' | 'pdf' | 'word' | 'xbrl'
 
@@ -43,6 +50,8 @@ async function viteConfig(ctx: TargetContext, target: CssTarget, extra: InlineCo
     base: './',
     publicDir: false,
     logLevel: 'warn',
+    // `#srl-target-entry?srl-page-rules`: the compiled @page rules as a string (PDFPageReferenceColors)
+    plugins: [pdfPageRulesPlugin(), pdfPageRulesTransformPlugin()],
     resolve: {
       alias: {
         ...srlScssAliases(scss.srlDir, detectFontAwesomeType(ctx.root)),
@@ -257,8 +266,16 @@ export async function buildCustomers(ctx: TargetContext, customer: string) {
     if (existsSync(join(customerDir, 'custom.scss'))) {
       const xbrlTarget = join(editorDir, 'xbrl', customerName)
       const config = await viteConfig(ctx, 'xbrl', {})
-      const entry = join(ctx.root, '.srl/scss/entries', `xbrl-${customerName}.scss`)
-      await writeFile(entry, `@use "xbrl";\n@use "${relative(dirname(entry), join(customerDir, 'custom.scss')).split('\\').join('/')}";\n`)
+      const entriesDir = join(ctx.root, '.srl/scss/entries')
+      const entry = join(entriesDir, `xbrl-${customerName}.scss`)
+      // The XBRL stylesheet embeds every font as base64: when the customer brings its own fonts,
+      // the project text fonts (e.g. Inter) are left out to keep the file small. FontAwesome stays.
+      let base = 'xbrl'
+      if (customerDeclaresFonts(customerDir)) {
+        base = `xbrl-${customerName}-base`
+        await writeFile(join(entriesDir, `${base}.scss`), withoutProjectTextFonts(await readFile(join(entriesDir, 'xbrl.scss'), 'utf8')))
+      }
+      await writeFile(entry, `@use "${base}";\n@use "${relative(dirname(entry), join(customerDir, 'custom.scss')).split('\\').join('/')}";\n`)
       await viteBuild({
         ...config,
         build: {
@@ -283,6 +300,11 @@ export async function buildCustomers(ctx: TargetContext, customer: string) {
       }
       walk(join(target, 'public'))
     }
+
+    // @page rules of the customer stylesheets for PDFPageReferenceColors, in PDFreactor load order
+    writePdfOverlayPageRules(join(editorDir, 'pdf'), css, target)
+    const overlayScript = `${customerName}/custom.js`
+    if (!js.includes(overlayScript)) js.splice(1, 0, overlayScript)
 
     const refs = [
       ...css.map((p) => `  <userStyleSheets><uri>${designUrl}/${p}</uri></userStyleSheets>`),

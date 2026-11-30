@@ -63,6 +63,8 @@ export async function setupDesignSystem(nuxt: Nuxt, htmlComponents: SrlHtmlCompo
   // Types of the vite-svg-loader imports, inline: the package is a core dependency and usually not
   // resolvable from the project (no `/// <reference types="vite-svg-loader" />` possible)
   addTypeTemplate({ filename: 'srl/svg.d.ts', getContents: () => SVG_IMPORT_TYPES })
+  // pdf/entry.ts: `import rules from '#srl-target-entry?srl-page-rules'` (compiled @page rules)
+  addTypeTemplate({ filename: 'srl/pdf-page-rules.d.ts', getContents: () => `declare module '*?srl-page-rules' {\n  const rules: string\n  export default rules\n}\n` })
 
   addTemplate({ filename: 'srl/design-config.mjs', getContents: () => renderUseSrlDesignConfig(config) })
   addTypeTemplate({ filename: 'srl/design-config.d.ts', getContents: () => renderUseSrlDesignConfigTypes() })
